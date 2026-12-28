@@ -13,7 +13,7 @@
 | 🎯 **Problem** | The city's public data has traps: complaints "closed" before they were opened, each day's numbers keep changing for a week, and publishing can stall without any error. Analysis built on it as-is can be quietly wrong. |
 | 🛠️ **Solution** | A pipeline that runs every day with no one touching it: download → clean → model → test → publish. |
 | 🛡️ **Safety net** | <!--claim:dbt_test_count-->131<!--/claim--> data tests check every build. If one fails, the last good data stays live and a GitHub issue opens. |
-| 🔍 **Insight** | Only **35–44%** of closures record the city acting on the problem (Aug 2026 sample) → [findings](#what-it-found) |
+| 🔍 **Insight** | Only **36–43%** of closures record the city acting on the problem (Aug 2026 sample) → [findings](#what-it-found) |
 | 🧰 **Stack** | Python · pandas · SQL · dbt · DuckDB · Airflow · Terraform · GitHub Actions |
 
 ## How it works
@@ -37,7 +37,7 @@ Data moves through three layers, like ore → refined metal → finished part: *
 | Skill | Evidence |
 |---|---|
 | **Data modeling** | Star schema with <!--claim:fct_models-->4<!--/claim--> fact tables and <!--claim:dim_models-->3<!--/claim--> dimensions, incremental loads, and an agency table that keeps its history → [models](local/models/marts/) · [live docs](https://mcarter100k.github.io/nyc311-data-platform/) |
-| **Data quality** | <!--claim:test_count-->249<!--/claim--> automated tests on top of the data tests above; bad rows are set aside, not silently dropped → [tests](tests/) |
+| **Data quality** | <!--claim:test_count-->255<!--/claim--> automated tests on top of the data tests above; bad rows are set aside, not silently dropped → [tests](tests/) |
 | **Reliability** | Two written targets (SLOs) checked daily, a heartbeat monitor, and a postmortem of a real incident where every step ran green and only a volume check caught it → [SLOs](docs/SLO.md) · [postmortem](docs/postmortems/2026-08-18-upstream-publish-stall.md) |
 | **Orchestration** | Runs daily on GitHub Actions; the same pipeline can also run on a laptop as a 7-task DAG in Airflow (demo) → [workflow](.github/workflows/daily-run.yml) · [DAG](airflow/dags/nyc311_local.py) |
 | **Infrastructure as code** | Terraform for a Snowflake warehouse (5 schemas, 4 roles, least-privilege access; designed and validated, not deployed) and for this repo's own GitHub settings (live) → [terraform](terraform/) |
@@ -46,8 +46,8 @@ Data moves through three layers, like ore → refined metal → finished part: *
 
 ## What it found
 
-- **"Closed" usually doesn't mean "fixed."** In 12 days of Aug 2026 data (89,506 closures), most closures record *no violation found*, *nothing there*, a duplicate, or a hand-off rather than the city acting. For homeless-services complaints, only 17–20% record action.
-- **Failed visits come back.** When the city couldn't get access, the same complaint returns to the same address within 3 days 13.8% of the time. The exact rate varies with how it's measured, but it ranks first among identifiable closure types in all eight ways tried.
+- **"Closed" usually doesn't mean "fixed."** In 12 days of Aug 2026 data (89,506 closures), most closures record *no violation found*, *nothing there*, a duplicate, or a hand-off rather than the city acting. For homeless-services complaints, only 17–18% record action.
+- **Failed visits come back.** When the city couldn't get access, the same complaint returns to the same address within 3 days 13.7% of the time. The exact rate varies with how it's measured, but it ranks first among identifiable closure types in all eight ways tried.
 
 Full numbers, methodology, and the mistakes found and corrected along the way: [docs/FINDINGS.md](docs/FINDINGS.md).
 
