@@ -4,6 +4,18 @@
 -- they opened. One row per request that passes the filter. Staging stays
 -- mechanical and marts stay presentational; rules about meaning change here.
 
+-- resolution_description with the "nothing was issued" phrases cut out, for the
+-- enforcement rules: "no violations were issued" contains "violations were
+-- issued". Cutting the phrase, not rejecting the row, keeps a text that also
+-- reports a violation issued elsewhere as enforcement.
+{% set issued_text %}
+replace(replace(replace(replace(lower(resolution_description),
+    'no violations were issued', ''),
+    'no violation was issued', ''),
+    'no violation(s) were issued', ''),
+    'notice of violation was not issued', '')
+{%- endset %}
+
 with source as (
 
     select * from {{ ref('stg_service_requests') }}
@@ -301,6 +313,10 @@ with_closure_type as (
           or resolution_description ilike '%unable to access the room where%'
           or resolution_description ilike '%could not access the site%'     then 'Access Failed'
 
+        -- Inspection cancelled: the agency called off its own inspection and gave no
+        -- reason, so it is neither a failed visit nor a finding. Not an action.
+        when resolution_description ilike '%cancelled the inspection%'     then 'Inspection Cancelled'
+
         -- Pending: before every action rule, so "scheduled to be removed" and
         -- "will inspect" are not counted as work already done. HPD's "will try to
         -- notify" text also says "if you say it was fixed", so it must match here first.
@@ -324,15 +340,15 @@ with_closure_type as (
           or resolution_description ilike '%will keep sending outreach workers%'
           or resolution_description ilike '%opened a repair order%'         then 'Pending'
 
-        -- Enforcement: a legal instrument was issued.
+        -- Enforcement: a legal instrument was issued. issued_text is defined at the top.
         when resolution_description ilike '%issued a summons%'
           or resolution_description ilike '%made an arrest%'
-          or resolution_description ilike '%notice of violation%'
-          or resolution_description ilike '%violations were issued%'
-          or resolution_description ilike '%violation was issued%'
+          or {{ issued_text }} ilike '%notice of violation%'
+          or {{ issued_text }} ilike '%violations were issued%'
+          or {{ issued_text }} ilike '%violation was issued%'
           or resolution_description ilike '%office of administrative trials%'
           or resolution_description ilike '%issued violation(s)%'
-          or resolution_description ilike '%violation(s) were issued%'
+          or {{ issued_text }} ilike '%violation(s) were issued%'
           or resolution_description ilike '%issued a partial stop work order%' then 'Enforcement Action'
 
         -- Resolved on scene. NYPD's most common template says both "no criminal
@@ -385,7 +401,10 @@ with_closure_type as (
           or resolution_description ilike '%meets its standards%'
           or resolution_description ilike '%didn%t issue a violation%'
           or resolution_description ilike '%didn%t see a violation%'
-          or resolution_description ilike '%in compliance with their standards%' then 'No Violation Found'
+          or resolution_description ilike '%in compliance with their standards%'
+          -- Not when the text says a violation was found and only the notice withheld.
+          or (resolution_description ilike '%notice of violation was not issued%'
+              and resolution_description not ilike '%minor violation%') then 'No Violation Found'
 
         -- Nothing there: the agency looked and found no condition at all.
         -- In "couldn%t" and "didn%t", % stands for the apostrophe on purpose:

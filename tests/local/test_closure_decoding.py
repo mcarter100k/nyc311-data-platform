@@ -5,8 +5,8 @@ say that a text was read wrongly, so each template the rules were written for
 is pinned here with the verdict it should get, along with templates that are
 left 'Undecodable' on purpose because they do not state an outcome.
 
-The CASE is lifted out of the model file and run on its own, for both the
-dbt/ and local/ copies. No dbt build is needed.
+The CASE is lifted out of the model file, rendered, and run on its own, for
+both the dbt/ and local/ copies. No dbt build is needed.
 """
 
 import re
@@ -15,9 +15,11 @@ from pathlib import Path
 import pytest
 
 duckdb = pytest.importorskip("duckdb")
+jinja2 = pytest.importorskip("jinja2")
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = "models/intermediate/int_service_requests_cleaned.sql"
+FACT = "models/marts/fct_service_requests.sql"
 
 HPD = "The Department of Housing Preservation and Development (HPD) "
 DOT = "The Department of Transportation "
@@ -95,7 +97,8 @@ DECODED = [
 LEFT_UNDECODABLE = [
     HPD + "attempted to conduct an inspection but couldn't confirm the status of the condition by "
     "phone or inspection.",
-    HPD + "attempted to inspect this complaint but cancelled the inspection.",
+    # Cancelled by the person who complained, not an inspection HPD cancelled.
+    DEP + "closed or canceled this complaint at the complainant's request.",
     HPD + "inspected the condition you reported. The condition still exists. Since there is "
     "already an open violation for the condition, a new violation was not issued.",
     "Service Request status for this request is available on the Department of Transportation's "
@@ -107,10 +110,69 @@ LEFT_UNDECODABLE = [
 ]
 
 
+# "No violations were issued" contains "violations were issued", so until it was
+# fixed the enforcement rule claimed it.
+NO_VIOLATION_ISSUED = [
+    HPD + "conducted an inspection of this complaint. The condition observed did not violate the "
+    "housing laws enforced by HPD, so no violations were issued. This service request is closed.",
+    "The Department of Housing Preservation and Development inspected the following conditions. "
+    "No violations were issued. The complaint has been closed.",
+    "HPD responded to a complaint of no heat or hot water. Heat was not required at the time of "
+    "the inspection because the outside temperature was above 55\u00b0 F; by law, violations can "
+    "only be issued if the outside temperature is below 55 degrees. No violations were issued.",
+    "The Department of Housing Preservation and Development was unable to access the rooms where "
+    "the following  conditions were reported. No violations were issued. The complaint has been "
+    "closed.",
+    HPD + "inspected the condition you reported. No violations were issued.  This service request "
+    "is closed.",
+    "The Department of Health and Mental Hygiene has investigated the complaint and no violations "
+    "were issued.",
+    "DOHMH investigated the complaint.  A Notice of Violation was not issued.  An advisory was "
+    "provided for the management.",
+    # Not seen in the data yet: the singular forms of the same sentence.
+    HPD + "inspected the condition you reported. No violation was issued.",
+    HPD + "inspected the condition you reported. No violation(s) were issued.",
+]
+
+# A negative and a violation in one text: neither word may decide it alone.
+VIOLATION_AND_NEGATIVE = [
+    (HPD + "couldn't enter your apartment to do an inspection. However, a heat or hot water "
+     "violation was issued for the building on the same day.", "Enforcement Action"),
+    ("The New York City Police Department responded to the complaint and their investigation "
+     "determined that no criminal violation existed. The condition was corrected without the need "
+     "to issue a summons or effect an arrest.", "Resolved on Scene"),
+    (DEP + "investigated this complaint. No violation was found or issued.", "No Violation Found"),
+    # A violation was found and only the notice was withheld: not enforcement,
+    # and not "no violation" either.
+    ("The Department of Health and Mental Hygiene has investigated the complaint and there were "
+     "minor violation of rules and regulations. A Notice Of Violation was not issued and a "
+     "Reinspection is not required.", "Undecodable"),
+    # Not seen in the data: one text that reports both outcomes.
+    ("No violations were issued for the first condition. Violations were issued for the second.",
+     "Enforcement Action"),
+    ("No violation was issued for the first condition. A violation was issued for the second.",
+     "Enforcement Action"),
+]
+
+CANCELLED = (
+    HPD + "attempted to inspect this complaint but cancelled the inspection. For more information "
+    "about why the inspection could not be completed, contact HPD\u00e2\u0080\u0099s Tenant "
+    "Information Messaging Service at (212) 863-4951. This service request is closed. If the "
+    "condition still exists, please file a new complaint."
+)
+
+
+def _case(sql, column):
+    """The CASE expression that produces `column`."""
+    return re.search(rf"\bcase\b(?:(?!\bcase\b).)*?\bend\b(?=\s+as {column}\b)", sql,
+                     re.DOTALL).group(0)
+
+
 def _closure_case(side):
     sql = (ROOT / side / MODEL).read_text()
-    cte = sql.split("with_closure_type as (", 1)[1]
-    return re.search(r"\bcase\b.*?\bend\b(?=\s+as closure_type)", cte, re.DOTALL).group(0)
+    # The model's own {% set %} block, so the CASE renders as dbt renders it.
+    sets = "".join(re.findall(r"\{%-? set .*?endset -?%\}", sql, re.DOTALL))
+    return jinja2.Template(sets + _case(sql, "closure_type")).render()
 
 
 def _decode(side, text):
@@ -131,3 +193,31 @@ def test_text_without_a_clear_outcome_stays_undecodable(side):
     guessed = [(text, got) for text in LEFT_UNDECODABLE
                if (got := _decode(side, text)) != "Undecodable"]
     assert not guessed, f"{side}: (text, got) {guessed}"
+
+
+@pytest.mark.parametrize("side", ["dbt", "local"])
+def test_no_violation_issued_is_not_enforcement(side):
+    wrong = [(text, got) for text in NO_VIOLATION_ISSUED
+             if (got := _decode(side, text)) != "No Violation Found"]
+    assert not wrong, f"{side}: (text, got) {wrong}"
+
+
+@pytest.mark.parametrize("side", ["dbt", "local"])
+def test_text_with_a_violation_and_a_negative_is_read_as_a_whole(side):
+    wrong = [(text, expected, got) for text, expected in VIOLATION_AND_NEGATIVE
+             if (got := _decode(side, text)) != expected]
+    assert not wrong, f"{side}: (text, expected, got) {wrong}"
+
+
+@pytest.mark.parametrize("side", ["dbt", "local"])
+def test_cancelled_inspection_has_its_own_type_and_is_not_an_action(side):
+    assert _decode(side, CANCELLED) == "Inspection Cancelled"
+
+    is_actioned = _case((ROOT / side / FACT).read_text(), "is_actioned")
+    actioned = {
+        closure_type: duckdb.connect().execute(
+            f"select {is_actioned} from (select ?::varchar as closure_type) r", [closure_type]
+        ).fetchone()[0]
+        for closure_type in ("Inspection Cancelled", "Enforcement Action")
+    }
+    assert actioned == {"Inspection Cancelled": False, "Enforcement Action": True}
