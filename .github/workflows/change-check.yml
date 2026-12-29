@@ -1,0 +1,71 @@
+name: Change check
+
+# Builds the models before and after a pull request from the same frozen data
+# and blocks any difference its plan did not list. See ADR 019.
+#
+# pull_request, not pull_request_target: this runs code from the pull request,
+# so it must run with a read-only token and no secrets.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  actions: read     # to see which versions of the plan were already checked
+
+concurrency:
+  group: change-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  change-check:
+    name: change-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: change
+
+      # The checker and its sample come from main, so a pull request cannot
+      # loosen the check it has to pass.
+      - name: Check out the checker from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: trusted
+
+      # Only the pull request that adds the checker finds none on main. After
+      # that merges, this branch of the script cannot run.
+      - name: Choose the checker
+        id: pick
+        run: |
+          if [ -f trusted/change_checker/check.py ]; then
+            echo "dir=trusted" >> "$GITHUB_OUTPUT"
+          else
+            echo "dir=change" >> "$GITHUB_OUTPUT"
+            echo "flag=main has no checker yet, so this run used the copy in this pull request." >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: trusted/local/requirements.txt
+
+      - name: Install pipeline dependencies
+        run: pip install -r "${{ steps.pick.outputs.dir }}/local/requirements.txt"
+
+      - name: Compare every table before and after
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          CHECKER: ${{ steps.pick.outputs.dir }}
+          FLAG: ${{ steps.pick.outputs.flag }}
+        run: |
+          python "$CHECKER/change_checker/check.py" --repo change compare \
+            --base origin/main --report "$GITHUB_STEP_SUMMARY" ${FLAG:+--flag "$FLAG"}

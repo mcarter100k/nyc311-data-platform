@@ -1,0 +1,13 @@
+# What this branch is expected to change. Commit it before the code change.
+# Replace the list for each change: a plan already on main approves nothing.
+#
+# changes:
+#   - column: fct_service_requests.is_overdue   # table.column, or table.(rows)
+#     reason: The city shortened its closure standard to 20 days.
+#     direction: up          # every changed row moves this way (or down, added, removed, retyped)
+#     range: [0.02, 0.03]    # where the new average must land: the share that is true for a
+#                            # yes/no column, the row count for (rows), rows changed for text
+#     allow_blanks: true     # only if values may become blank, or stop being blank
+#
+# Each entry needs a column, a reason, and a direction or a range (or both).
+changes: []
