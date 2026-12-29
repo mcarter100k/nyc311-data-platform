@@ -85,6 +85,10 @@ models:
           problem was fixed; most closed requests describe no action. Action
           outcomes are Resolved on Scene, Enforcement Action and Work Performed.
 
+          'Inspection Cancelled' means the agency called off its own inspection
+          without giving a reason. It is not an action, and it is kept apart from
+          'Access Failed', where the agency went and could not get in.
+
           'Unspecified' means the source stated no resolution (null, blank or
           'N/A'). 'Undecodable' means it stated one and no rule matched; those
           rows count as is_actioned = FALSE even when the text describes work,
@@ -101,6 +105,7 @@ models:
                   - 'No Violation Found'
                   - 'No Condition Found'
                   - 'Access Failed'
+                  - 'Inspection Cancelled'
                   - 'Duplicate'
                   - 'Referred Elsewhere'
                   - 'Pending'

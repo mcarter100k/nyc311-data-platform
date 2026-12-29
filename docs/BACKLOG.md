@@ -35,6 +35,30 @@ re-stamps on ~540k rows a night. Until then, read a row's status as "as of day
 
 ---
 
+## Rows older than the fetch window keep their old closure labels
+
+**Problem.** `closure_type` and `is_actioned` are stored in
+`fct_service_requests` when a row is loaded, and a row changes only when the
+daily run re-pulls it (requests created in the last 37 days). When the closure
+rules change, older rows keep the label the old rules gave them. A long-term
+trend in closure types or action rates therefore mixes old and new rules, and a
+step in it can come from a rule change rather than from the city.
+
+**Evidence.** The rules changed twice in December 2026. Of the 1,119,856 rows in
+Gold created 11 Aug to 20 Nov 2026, before the 28 Dec window, 45,745 (4.1%)
+would get a different label today: 28,605 stored as `Undecodable` that a rule
+now reads, and 17,140 stored as `Enforcement Action` that say nothing was
+issued. Their action rate reads 32.8% as stored and 32.3% under the current
+rules.
+
+**Proposed fix.** `fct_service_requests` stores `resolution_description`, so the
+labels can be recomputed without the API. Move the closure rules into a macro
+and, after a rule change, run a one-off update of both columns over all of Gold.
+Until then, compare closure types over time only within the current window, or
+re-run the rules on the stored text.
+
+---
+
 ## fct_complaint_recurrence sees only the fetch window
 
 **Problem.** The model is a table rebuilt every run from Silver's window
