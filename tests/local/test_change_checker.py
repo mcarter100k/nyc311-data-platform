@@ -208,6 +208,11 @@ def test_the_report_shows_before_and_after_for_every_changed_column(changes):
         assert before != after and float(before.replace(",", "")) >= 0 and float(after.replace(",", "")) >= 0
 
 
+def test_the_report_shows_text_values_that_went_blank(changes):
+    line = next(c for c in changes["agency_gap"] if c["column"] == "fct_service_requests.agency_id")
+    assert line["before"].endswith(" 0 blank") and line["after"].endswith(f" {line['blanked']} blank")
+
+
 def test_impact_lists_owners_and_says_when_there_is_none(changes):
     text = check.impact(changes["manifest"], "int_service_requests_cleaned.resolution_days")
     assert "fct_daily_volume   owner: NO OWNER   names resolution_days" in text

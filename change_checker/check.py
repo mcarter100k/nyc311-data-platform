@@ -235,12 +235,13 @@ def is_number(typ) -> bool:
 
 def summary(one, table, col, typ):
     """The number shown for a column: its average, the share that is true, or
-    for text and dates the count of distinct values."""
+    for text and dates how many distinct and blank values."""
     if typ == "BOOLEAN":
         return one(f"SELECT avg(CAST({col} AS INT)) FROM {table}")[0]
     if is_number(typ):
         return one(f"SELECT CAST(avg({col}) AS DOUBLE) FROM {table}")[0]
-    return f"{one(f'SELECT count(DISTINCT {col}) FROM {table}')[0]:,} distinct"
+    distinct, blank = one(f"SELECT count(DISTINCT {col}), count(*) - count({col}) FROM {table}")
+    return f"{distinct:,} distinct, {blank:,} blank"
 
 
 # ── Judge ─────────────────────────────────────────────────────────────────────
@@ -416,7 +417,7 @@ def report(rows, blocks, flags, n_tables, seconds) -> str:
             out.append(f"| {'❌' if why else '✅'} | `{c['column']}` | {c['rows']:,} | {show(c['before'])} | "
                        f"{show(c['after'])} | {common.replace('|', '/')} | {expected(e)} |")
         out += ["", "Before and after are averages for numbers, the share that is true for yes/no columns, and "
-                    "distinct values for text and dates."]
+                    "distinct and blank values for text and dates."]
         if reasons := [f"- `{c['column']}`: {e['reason']}" for c, e, _ in rows if e and e.get("reason")]:
             out += ["", "**Reasons given in the plan**", "", *reasons]
     return "\n".join(out) + "\n"
