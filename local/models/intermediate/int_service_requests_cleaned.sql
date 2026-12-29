@@ -311,6 +311,7 @@ with_closure_type as (
           or resolution_description ilike '%couldn%t get access to%'
           or resolution_description ilike '%unable to gain access%'
           or resolution_description ilike '%unable to access the room where%'
+          or resolution_description ilike '%unable to access the rooms where%'
           or resolution_description ilike '%could not access the site%'     then 'Access Failed'
 
         -- Inspection cancelled: the agency called off its own inspection and gave no

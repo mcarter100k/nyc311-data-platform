@@ -120,9 +120,6 @@ NO_VIOLATION_ISSUED = [
     "HPD responded to a complaint of no heat or hot water. Heat was not required at the time of "
     "the inspection because the outside temperature was above 55\u00b0 F; by law, violations can "
     "only be issued if the outside temperature is below 55 degrees. No violations were issued.",
-    "The Department of Housing Preservation and Development was unable to access the rooms where "
-    "the following  conditions were reported. No violations were issued. The complaint has been "
-    "closed.",
     HPD + "inspected the condition you reported. No violations were issued.  This service request "
     "is closed.",
     "The Department of Health and Mental Hygiene has investigated the complaint and no violations "
@@ -132,6 +129,17 @@ NO_VIOLATION_ISSUED = [
     # Not seen in the data yet: the singular forms of the same sentence.
     HPD + "inspected the condition you reported. No violation was issued.",
     HPD + "inspected the condition you reported. No violation(s) were issued.",
+]
+
+# HPD never got into the rooms, so "no violations were issued" is not a finding.
+# The source sends both spacings.
+ROOMS_NOT_ACCESSED = [
+    "The Department of Housing Preservation and Development was unable to access the rooms where "
+    "the following  conditions were reported. No violations were issued. The complaint has been "
+    "closed.",
+    "The Department of Housing Preservation and Development was unable to access the rooms where "
+    "the following conditions were reported. No violations were issued. The complaint has been "
+    "closed.",
 ]
 
 # A negative and a violation in one text: neither word may decide it alone.
@@ -221,3 +229,8 @@ def test_cancelled_inspection_has_its_own_type_and_is_not_an_action(side):
         for closure_type in ("Inspection Cancelled", "Enforcement Action")
     }
     assert actioned == {"Inspection Cancelled": False, "Enforcement Action": True}
+
+
+@pytest.mark.parametrize("side", ["dbt", "local"])
+def test_rooms_not_accessed_is_access_failed_like_the_single_room_text(side):
+    assert [_decode(side, text) for text in ROOMS_NOT_ACCESSED] == ["Access Failed"] * 2
