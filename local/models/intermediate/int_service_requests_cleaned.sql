@@ -285,7 +285,8 @@ with_closure_type as (
           or resolution_description ilike '%already exists%'
           or resolution_description ilike '%received an earlier complaint%'
           or resolution_description ilike '%previously reported by another%'
-          or resolution_description ilike '%cannot open multiple service requests%' then 'Duplicate'
+          or resolution_description ilike '%cannot open multiple service requests%'
+          or resolution_description ilike '%addressed under another service request%' then 'Duplicate'
 
         -- Access failed: the agency tried and could not perform the work.
         -- '%not able to gain access%' is HPD's phrasing, '%unable to gain entry%'
@@ -294,10 +295,15 @@ with_closure_type as (
           or resolution_description ilike '%not able to gain access%'
           or resolution_description ilike '%unable to complete the inspection%'
           or resolution_description ilike '%could not gain access%'
-          or resolution_description ilike '%did not accept assistance%'     then 'Access Failed'
+          or resolution_description ilike '%did not accept assistance%'
+          or resolution_description ilike '%couldn%t get access to%'
+          or resolution_description ilike '%unable to gain access%'
+          or resolution_description ilike '%unable to access the room where%'
+          or resolution_description ilike '%could not access the site%'     then 'Access Failed'
 
         -- Pending: before every action rule, so "scheduled to be removed" and
-        -- "will inspect" are not counted as work already done.
+        -- "will inspect" are not counted as work already done. HPD's "will try to
+        -- notify" text also says "if you say it was fixed", so it must match here first.
         when resolution_description ilike '%still open%'
           or resolution_description ilike '%check back later%'
           or resolution_description ilike '%will inspect%'
@@ -312,7 +318,11 @@ with_closure_type as (
           or resolution_description ilike '%within 120 days%'
           or resolution_description ilike '%further investigation is required%'
           or resolution_description ilike '%is reviewing your complaint%'
-          or resolution_description ilike '%inspection is currently in progress%' then 'Pending'
+          or resolution_description ilike '%inspection is currently in progress%'
+          or resolution_description ilike '%will try to notify%'
+          or resolution_description ilike '%will send outreach workers%'
+          or resolution_description ilike '%will keep sending outreach workers%'
+          or resolution_description ilike '%opened a repair order%'         then 'Pending'
 
         -- Enforcement: a legal instrument was issued.
         when resolution_description ilike '%issued a summons%'
@@ -320,14 +330,21 @@ with_closure_type as (
           or resolution_description ilike '%notice of violation%'
           or resolution_description ilike '%violations were issued%'
           or resolution_description ilike '%violation was issued%'
-          or resolution_description ilike '%office of administrative trials%' then 'Enforcement Action'
+          or resolution_description ilike '%office of administrative trials%'
+          or resolution_description ilike '%issued violation(s)%'
+          or resolution_description ilike '%violation(s) were issued%'
+          or resolution_description ilike '%issued a partial stop work order%' then 'Enforcement Action'
 
         -- Resolved on scene. NYPD's most common template says both "no criminal
         -- violation" and "the condition was corrected without the need to issue
         -- a summons". A judgment call: it sits ahead of No Violation Found
-        -- because the condition stopped.
+        -- because the condition stopped. HPD's "a tenant confirmed the condition was
+        -- fixed" is here too: it replaced "indicated that the condition was corrected".
         when resolution_description ilike '%condition was corrected%'
-          or resolution_description ilike '%was corrected%'                 then 'Resolved on Scene'
+          or resolution_description ilike '%was corrected%'
+          or resolution_description ilike '%conditions were corrected%'
+          or resolution_description ilike '%confirmed that the condition was fixed%'
+          or resolution_description ilike '%said the condition was fixed%'  then 'Resolved on Scene'
 
         -- Work performed: physical or administrative work completed.
         when resolution_description ilike '%repaired%'
@@ -344,7 +361,16 @@ with_closure_type as (
           or resolution_description ilike '%letter was sent%'
           or resolution_description ilike '%sent an advisory%'
           or resolution_description ilike '%addressed the issue%'
-          or resolution_description ilike '%had been restored%'             then 'Work Performed'
+          or resolution_description ilike '%had been restored%'
+          or resolution_description ilike '%completed the request or corrected the condition%'
+          or resolution_description ilike '%performed the work necessary%'
+          or resolution_description ilike '%cleaned the catch basin%'
+          or resolution_description ilike '%has been removed by the department%'
+          or resolution_description ilike '%work was performed to relieve%'
+          or resolution_description ilike '%has performed repair work%'
+          or resolution_description ilike '%resolved the leak%'
+          or resolution_description ilike '%requested work has been completed%'
+          or resolution_description ilike '%a warning letter%'              then 'Work Performed'
 
         -- No violation: a condition may exist, but it breaks no rule.
         when resolution_description ilike '%no criminal violation%'
@@ -356,7 +382,10 @@ with_closure_type as (
           or resolution_description ilike '%observe a violation%'
           or resolution_description ilike '%no dsny related%'
           or resolution_description ilike '%no work is necessary%'
-          or resolution_description ilike '%meets its standards%'           then 'No Violation Found'
+          or resolution_description ilike '%meets its standards%'
+          or resolution_description ilike '%didn%t issue a violation%'
+          or resolution_description ilike '%didn%t see a violation%'
+          or resolution_description ilike '%in compliance with their standards%' then 'No Violation Found'
 
         -- Nothing there: the agency looked and found no condition at all.
         -- In "couldn%t" and "didn%t", % stands for the apostrophe on purpose:
@@ -369,7 +398,9 @@ with_closure_type as (
           or resolution_description ilike '%didn%t find%'
           or resolution_description ilike '%observed no%'
           or resolution_description ilike '%no condition%'
-          or resolution_description ilike '%found there was no%'            then 'No Condition Found'
+          or resolution_description ilike '%found there was no%'
+          or resolution_description ilike '%reported condition was not found%'
+          or resolution_description ilike '%no graffiti was found%'         then 'No Condition Found'
 
         -- Handed to someone else. Deliberately NARROW patterns: bare '%referred%'
         -- and '%please contact%' appear in routine closing boilerplate ("If the
@@ -381,7 +412,11 @@ with_closure_type as (
           or resolution_description ilike '%has forwarded the request%'
           or resolution_description ilike '%will be referred%'
           or resolution_description ilike '%has requested the department of%'
-          or resolution_description ilike '%out of jurisdiction%'           then 'Referred Elsewhere'
+          or resolution_description ilike '%out of jurisdiction%'
+          or resolution_description ilike '%out of its jurisdiction%'
+          or resolution_description ilike '%not within its jurisdiction%'
+          or resolution_description ilike '%has referred this request to%'
+          or resolution_description ilike '%referred it to the department of%' then 'Referred Elsewhere'
 
         -- Resolution text was supplied and no rule above matched it.
         else 'Undecodable'

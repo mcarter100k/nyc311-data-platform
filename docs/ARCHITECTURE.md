@@ -172,13 +172,13 @@ The order is tested by [tests/test_pipeline_components.py](../tests/test_pipelin
 
 ## Testing
 
-<!--claim:test_count-->245<!--/claim--> pytest tests run in CI as three required jobs, split by what each needs installed:
+<!--claim:test_count-->249<!--/claim--> pytest tests run in CI as three required jobs, split by what each needs installed:
 
 | Tier | Tests | What it checks |
 |---|---|---|
 | Structural | <!--claim:structural_test_count-->156<!--/claim--> | dbt config, the Airflow DAG's task order, Terraform grants, workflows, the docs checker |
 | Unit | <!--claim:unit_test_count-->9<!--/claim--> | the pandas cleaning |
-| Behavioral | <!--claim:behavioral_test_count-->80<!--/claim--> | real dbt builds on seeded data, the SLO queries, the fetcher against a fake API |
+| Behavioral | <!--claim:behavioral_test_count-->84<!--/claim--> | real dbt builds on seeded data, the SLO queries, the fetcher against a fake API |
 
 A model can be configured perfectly and still compute the wrong number, which is why the behavioral tier checks output rows. Any skipped test fails its job, because a skip shows green. Separately, <!--claim:dbt_test_count-->131<!--/claim--> dbt tests (<!--claim:dbt_generic_tests-->121<!--/claim--> generic, <!--claim:dbt_singular_tests-->10<!--/claim--> hand-written) check the data inside every build.
 
