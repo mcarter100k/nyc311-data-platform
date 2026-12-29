@@ -20,7 +20,7 @@ Of 89,506 closures, between **36% and 43%** describe the city doing something. T
 
 ## A closure the city couldn't complete is the one that comes back
 
-After an *Access Failed* closure, the same complaint returns to the same address within 3 days 13.7% of the time. That ranks first in **all eight** specifications tried (windows of 2–5 days, with and without *chronic* locations: addresses that file the same complaint again and again), 1.1–5.8 points ahead of the runner-up.
+After an *Access Failed* closure, the same complaint returns to the same address within 3 days 13.7% of the time. That ranks first in **all eight** specifications tried (windows of 2–5 days, with and without *chronic* locations: addresses that file the same complaint again and again), 1.2–5.6 points ahead of the runner-up.
 
 3-day recurrence, every decoded closure type with at least 200 closures (*Pending* is left out, since nothing had been decided yet):
 
@@ -45,7 +45,7 @@ Volume: weekdays average 10,955 requests a day and weekends 9,903, while noise c
 
 A claim that "nothing there" closures recur least was withdrawn: it came from 7 days of data and reversed on 12. A weekday/weekend volume comparison was reported backwards (both totals had been divided by the same number of days). Both are registered in the claim checker so they cannot return. And the daily run first fetched only 7 days, so Gold never saw a request close after day 7: for requests created 24–28 Aug, the 30-day closure rate read 68.4% instead of 89.5%. The window is now 37 days, and one wide run on 30 Sep refreshed the rows stored before the change.
 
-In December 2026 the closure-text rules changed twice, and every figure above that depends on them was recomputed on the same 13–24 Aug data. New rules read 1,282 closures that had been unclassifiable, which narrowed the action range from 35–44% to 36–43%. A bug was also fixed: "No violations were issued" had been read as *Enforcement Action*, because it contains "violations were issued". That moved 311 of the 89,506 closures to *No Violation Found*. Access Failed went from 13.8% to 13.7% and still ranks first in all eight specifications.
+In December 2026 the closure-text rules changed twice, and every figure above that depends on them was recomputed on the same 13–24 Aug data. New rules read 1,282 closures that had been unclassifiable, which narrowed the action range from 35–44% to 36–43%. A bug was also fixed: "No violations were issued" had been read as *Enforcement Action*, because it contains "violations were issued". Of the 89,506 closures, that moved 235 to *No Violation Found* and 76, where HPD could not get into the rooms, to *Access Failed*. Access Failed went from 13.8% to 13.7% and still ranks first in all eight specifications.
 
 ## Reproduce it
 
