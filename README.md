@@ -37,11 +37,11 @@ Data moves through three layers, like ore → refined metal → finished part: *
 | Skill | Evidence |
 |---|---|
 | **Data modeling** | Star schema with <!--claim:fct_models-->4<!--/claim--> fact tables and <!--claim:dim_models-->3<!--/claim--> dimensions, incremental loads, and an agency table that keeps its history → [models](local/models/marts/) · [live docs](https://mcarter100k.github.io/nyc311-data-platform/) |
-| **Data quality** | <!--claim:test_count-->257<!--/claim--> automated tests on top of the data tests above; bad rows are set aside, not silently dropped → [tests](tests/) |
+| **Data quality** | <!--claim:test_count-->288<!--/claim--> automated tests on top of the data tests above; bad rows are set aside, not silently dropped → [tests](tests/) |
 | **Reliability** | Two written targets (SLOs) checked daily, a heartbeat monitor, and a postmortem of a real incident where every step ran green and only a volume check caught it → [SLOs](docs/SLO.md) · [postmortem](docs/postmortems/2026-08-18-upstream-publish-stall.md) |
 | **Orchestration** | Runs daily on GitHub Actions; the same pipeline can also run on a laptop as a 7-task DAG in Airflow (demo) → [workflow](.github/workflows/daily-run.yml) · [DAG](airflow/dags/nyc311_local.py) |
 | **Infrastructure as code** | Terraform for a Snowflake warehouse (5 schemas, 4 roles, least-privilege access; designed and validated, not deployed) and for this repo's own GitHub settings (live) → [terraform](terraform/) |
-| **Decision-making** | <!--claim:adr_count-->18<!--/claim--> written decision records, each weighing the options → [ADRs](#architecture-decision-records) |
+| **Decision-making** | <!--claim:adr_count-->19<!--/claim--> written decision records, each weighing the options → [ADRs](#architecture-decision-records) |
 | **Honest docs** | CI fails if a count, link, task name or quoted query in the docs drifts from the code → [claims register](docs/CLAIMS.md) |
 
 ## What it found
@@ -70,6 +70,7 @@ python local/local_runner.py --stage 4  # resume from a stage (1 fetch ... 5 pri
 python local/reconcile.py               # check Gold against the raw file and the live API
 ./run_tests.sh                          # rebuild the dbt manifest, run every pytest tier
 python scripts/check_claims.py          # the docs-vs-code check
+python change_checker/check.py compare  # every table before and after your model change
 ```
 
 CI runs the install above from a clean checkout on every push to `main` and every pull request.
@@ -147,6 +148,7 @@ Layer-by-layer detail and the model list: [docs/ARCHITECTURE.md](docs/ARCHITECTU
 | [`terraform/`](terraform/) | Snowflake infrastructure (never applied) · [`github/`](terraform/github/): this repo's settings (applied) |
 | [`scripts/`](scripts/) | SLO queries, heartbeat and stall checks, docs and drift checks |
 | [`tests/`](tests/) | pytest suites |
+| [`change_checker/`](change_checker/) | Compares every table before and after a model change, and blocks surprises |
 | [`docs/`](docs/) | Architecture, findings, SLOs, decision records, postmortem |
 | [`config/`](config/) | The borough-name mapping |
 
@@ -155,7 +157,7 @@ Layer-by-layer detail and the model list: [docs/ARCHITECTURE.md](docs/ARCHITECTU
 ## Architecture Decision Records
 
 <details>
-<summary><b>All <!--claim:adr_count-->18<!--/claim--> decisions</b></summary>
+<summary><b>All <!--claim:adr_count-->19<!--/claim--> decisions</b></summary>
 
 | ADR | Decision |
 |---|---|
@@ -177,6 +179,7 @@ Layer-by-layer detail and the model list: [docs/ARCHITECTURE.md](docs/ARCHITECTU
 | [016](docs/adr/016-source-settling-horizon.md) | NYC 311 data settles after 7 days |
 | [017](docs/adr/017-history-lives-in-the-actions-cache.md) | Gold's history lives in the GitHub Actions cache; losing it files an issue |
 | [018](docs/adr/018-write-audit-publish-on-duckdb.md) | Write-audit-publish on DuckDB: build and test in an audit schema, publish by copy in one transaction |
+| [019](docs/adr/019-change-checker.md) | Compare every table before and after a model change; block differences the author did not list |
 
 </details>
 

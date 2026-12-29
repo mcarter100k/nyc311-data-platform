@@ -1,0 +1,34 @@
+version: 2
+
+# EXAMPLES ONLY. No such reports or teams exist. They show how a report that
+# reads these tables is declared, so the change checker can list it and its
+# owner when something upstream changes.
+
+exposures:
+  - name: example_borough_service_scorecard
+    label: "[EXAMPLE] Borough service scorecard"
+    type: dashboard
+    description: "Example, not a real report. Share of requests closed and acted on within 30 days, by borough."
+    depends_on:
+      - ref('fct_daily_volume')
+    owner:
+      name: "Example owner: service performance team"
+
+  - name: example_overdue_requests_list
+    label: "[EXAMPLE] Overdue requests list"
+    type: application
+    description: "Example, not a real report. Requests that took longer than 30 days, by agency."
+    depends_on:
+      - ref('fct_service_requests')
+      - ref('dim_agency')
+    owner:
+      name: "Example owner: agency liaison team"
+
+  - name: example_repeat_complaints_analysis
+    label: "[EXAMPLE] Repeat complaints analysis"
+    type: analysis
+    description: "Example, not a real report. How often a complaint returns to the same address after it is closed."
+    depends_on:
+      - ref('fct_complaint_recurrence')
+    owner:
+      name: "Example owner: research team"

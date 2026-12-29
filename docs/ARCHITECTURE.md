@@ -172,17 +172,19 @@ The order is tested by [tests/test_pipeline_components.py](../tests/test_pipelin
 
 ## Testing
 
-<!--claim:test_count-->257<!--/claim--> pytest tests run in CI as three required jobs, split by what each needs installed:
+<!--claim:test_count-->288<!--/claim--> pytest tests run in CI as three required jobs, split by what each needs installed:
 
 | Tier | Tests | What it checks |
 |---|---|---|
 | Structural | <!--claim:structural_test_count-->156<!--/claim--> | dbt config, the Airflow DAG's task order, Terraform grants, workflows, the docs checker |
 | Unit | <!--claim:unit_test_count-->9<!--/claim--> | the pandas cleaning |
-| Behavioral | <!--claim:behavioral_test_count-->92<!--/claim--> | real dbt builds on seeded data, the SLO queries, the fetcher against a fake API |
+| Behavioral | <!--claim:behavioral_test_count-->123<!--/claim--> | real dbt builds on seeded data, the SLO queries, the fetcher against a fake API |
 
 A model can be configured perfectly and still compute the wrong number, which is why the behavioral tier checks output rows. Any skipped test fails its job, because a skip shows green. Separately, <!--claim:dbt_test_count-->131<!--/claim--> dbt tests (<!--claim:dbt_generic_tests-->121<!--/claim--> generic, <!--claim:dbt_singular_tests-->10<!--/claim--> hand-written) check the data inside every build.
 
 **Docs checked against code.** [`scripts/check_claims.py`](../scripts/check_claims.py) fails CI when the README or `docs/` disagrees with the repo: counts, DAG task names, the model list, links, and quoted code. [CLAIMS.md](CLAIMS.md) maps each claim to its code and test. The checks are themselves tested by breaking what they guard ([tests/test_doc_guards.py](../tests/test_doc_guards.py)).
+
+**Before and after a change.** A test can check that a number is allowed, not that it still means the same thing. [`change_checker/`](../change_checker/) builds the models before and after a change from the same frozen data and blocks any difference its author did not list ([ADR 019](adr/019-change-checker.md)).
 
 **Against the source.** `local/reconcile.py` checks what tests cannot: it accounts for every fetched row across layers, recomputes key numbers from the raw JSON without DuckDB or dbt, and compares a sample against the live API.
 

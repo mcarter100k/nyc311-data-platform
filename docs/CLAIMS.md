@@ -37,6 +37,7 @@ number goes stale on every edit above it.
 | Every documentation guard can fail | `scripts/check_claims.py` | `tests/test_doc_guards.py`: each check run against a synthetic tree with the guarded thing broken, plus proof that the ADR carve-out does not swallow other files |
 | Gold agrees with the source, not just with itself: layer conservation, independently recomputed metrics, exact timestamps, live API spot-check | `local/local_runner.py` + `local/models/` | `local/reconcile.py`, run by hand after a local pipeline run; exit 0 = reconciled |
 | The local/ DuckDB copy tracks the dbt/ models: every dialect difference is registered, and any other difference fails the build | `scripts/model_drift_baseline.json` (the register) | `scripts/check_model_drift.py` in CI (`.github/workflows/ci.yml`) |
+| A model change that alters any table in a way its plan did not list is blocked, on every pull request | `change_checker/check.py::judge`, `.github/workflows/change-check.yml` | `tests/local/test_change_checker.py::test_the_hours_change_is_blocked_and_every_wrong_column_is_named`, `tests/local/test_change_checker.py::test_a_listed_column_outside_its_range_is_blocked`, `tests/local/test_change_checker.py::test_a_listed_change_that_did_not_happen_is_blocked`, `tests/local/test_change_checker.py::test_a_comment_edit_is_allowed` |
 
 ## Claims removed from the README
 
